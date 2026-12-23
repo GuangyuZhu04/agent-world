@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#0f0f19" />
+    <title>Agent World · 智能体办公室</title>
+    <link rel="icon" href="/logo.svg" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap top">
+        <h1><img src="/logo.svg" alt="" />Agent World</h1>
+        <nav aria-label="视图">
+          <button id="roomTab" aria-pressed="true"><i data-i="office"></i>办公室</button>
+          <button id="listTab" aria-pressed="false"><i data-i="list"></i>智能体列表</button>
+        </nav>
+        <div class="tools">
+          <div class="switcher">
+            <button id="mode" aria-expanded="false" aria-controls="modes">
+              <span class="dot"></span><span id="modeText">演示模式</span><i data-i="down"></i>
+            </button>
+            <div id="modes" hidden>
+              <button data-mode="demo"><i data-i="game"></i>演示模式</button>
+              <button data-mode="live"><i data-i="pulse"></i>本机实时<span id="liveCount"></span></button>
+            </div>
+          </div>
+          <button class="icon" id="help" title="插件接入" aria-label="插件接入">
+            <i data-i="plug"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="panel hub" aria-label="工作区">
+        <div class="stage" id="stage">
+          <div class="scene" id="scene">
+            <canvas id="room" aria-hidden="true"></canvas>
+            <div id="seats"></div>
+          </div>
+          <div class="stageTop">
+            <div class="location"><i data-i="layers"></i><strong id="floorName"></strong></div>
+            <div class="stepper" id="floors">
+              <button aria-label="上一层" id="floorPrev"><i data-i="left"></i></button>
+              <span id="floor"></span>
+              <button aria-label="下一层" id="floorNext"><i data-i="right"></i></button>
+            </div>
+          </div>
+          <div class="stageBottom">
+            <div class="stepper">
+              <button aria-label="缩小" id="minus"><i data-i="minus"></i></button>
+              <button aria-label="重置视图" id="zoom">100%</button>
+              <button aria-label="放大" id="plus"><i data-i="plus"></i></button>
+            </div>
+            <button class="icon" id="expand" aria-label="展开办公室" title="展开办公室">
+              <i data-i="expand"></i>
+            </button>
+          </div>
+        </div>
+        <div id="directory" hidden>
+          <div class="search">
+            <i data-i="search"></i
+            ><input type="search" id="query" placeholder="搜索名称、任务或来源" aria-label="搜索智能体" />
+          </div>
+          <div id="rows"></div>
+        </div>
+        <div class="empty" hidden id="blank">
+          <i data-i="office"></i><b id="emptyTitle"></b>
+          <p id="emptyBody"></p>
+          <button class="primary" id="emptyButton"></button>
+        </div>
+        <div class="filters" id="filters" aria-label="按状态筛选"></div>
+      </section>
+      <aside class="panel">
+        <div class="asideHead">
+          <h2>智能体详情</h2>
+          <div class="stepper">
+            <button aria-label="上一个智能体" id="prev"><i data-i="left"></i></button>
+            <button aria-label="下一个智能体" id="next"><i data-i="right"></i></button>
+          </div>
+        </div>
+        <div id="inspector"></div>
+      </aside>
+      <footer>
+        <span id="hint"></span>
+        <span class="shortcuts"><kbd>←</kbd><kbd>→</kbd> 切换智能体</span>
+      </footer>
+    </main>
+    <dialog id="guide">
+      <div class="asideHead">
+        <h2>接入本机智能体</h2>
+        <button class="icon close" aria-label="关闭"><i data-i="x"></i></button>
+      </div>
+      <div class="guideBody">
+        <p>在项目根目录运行以下命令。需要 Node.js 22.13 或更新版本，建议使用 Node.js 24。</p>
+        <h3>启动看板</h3>
+        <pre>npm start</pre>
+        <h3>Codex</h3>
+        <pre>
+codex plugin marketplace add .
+codex plugin add agent-world@agent-world-local</pre>
+        <p>重新打开 Codex，在 <code>/hooks</code> 中审阅并信任 Agent World 的钩子，然后发起新任务。</p>
+        <h3>DeepSeek Harness</h3>
+        <pre>
+dsh plugin --profile web add .
+dsh web</pre>
+        <p>重启对应的 dsh 配置。两个插件需要使用相同的本机用户或 <code>AGENT_WORLD_HOME</code> 路径。</p>
+        <p>默认只记录标识、模型、工具名和任务状态等元数据。快照由你手动添加，演示数据独立显示。</p>
+        <button class="primary" id="goLive">查看本机活动</button>
+      </div>
+    </dialog>
+    <dialog id="viewer">
+      <div class="asideHead">
+        <h2 id="caption"></h2>
+        <button class="icon close" aria-label="关闭快照"><i data-i="x"></i></button>
+      </div>
+      <img id="fullImage" alt="任务快照" />
+    </dialog>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

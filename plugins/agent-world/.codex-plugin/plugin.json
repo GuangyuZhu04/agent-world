@@ -1,0 +1,19 @@
+{
+  "name": "agent-world",
+  "version": "0.1.0",
+  "description": "在本机的像素办公室查看 Codex 会话、子智能体和工具活动。",
+  "author": {
+    "name": "GuangyuZhu04"
+  },
+  "repository": "https://github.com/GuangyuZhu04/agent-world",
+  "license": "MIT",
+  "skills": "./skills/",
+  "hooks": "./hooks/hooks.json",
+  "interface": {
+    "displayName": "Agent World",
+    "shortDescription": "Codex 和 DeepSeek Harness 的多智能体像素办公室",
+    "category": "Productivity",
+    "defaultPrompt": ["打开 Agent World，查看当前智能体活动"],
+    "brandColor": "#A798FF"
+  }
+}

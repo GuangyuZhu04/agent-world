@@ -1,0 +1,102 @@
+# Agent World
+
+用一间像素办公室查看 **Codex 与 DeepSeek Harness（dsh）** 的工作进度。一个会话或子智能体占一个工位，每层六个工位。点击角色就能查看当前任务、工具活动、已报告的 token 用量和手动附加的快照。
+
+![Agent World 办公室演示，六个工位与 Mira 的任务快照](docs/office.png)
+
+[列表视图](docs/list.png) · [手机布局](docs/mobile.png) · [事件映射与隐私](docs/integration.md) · [MIT 许可证](LICENSE)
+
+## 先看看界面
+
+需要 Node.js **22.13+**，建议使用 24 LTS。运行看板只用 Node.js 内置模块，无需安装 npm 依赖或提供模型密钥。
+
+```sh
+git clone https://github.com/GuangyuZhu04/agent-world.git
+cd agent-world
+npm start
+```
+
+打开 [http://127.0.0.1:4317](http://127.0.0.1:4317)。首次启动且没有本机记录时，会展示 12 个虚构智能体。收到第一条真实事件后自动切入本机视图。也可以在右上角手动切换，两个视图的数据彼此独立。
+
+- 选择工位或按左右方向键切换智能体。点击右侧快照可以放大，按 Esc 关闭。
+- 用楼层箭头翻页，在底部按状态筛选。放大后可拖动场景，点击百分比复位。
+- 切换到「智能体列表」可搜索名称、角色、任务、来源或 ID。
+- 执行 `npm run demo` 生成 `dist/agent-world.html`，可离线打开。这个文件只有演示数据。
+
+## 连接本机活动
+
+看板是独立的本地网页。两个插件负责把事件写入同一台机器上的数据库。**可以只安装一个插件**。在另一个终端进入仓库根目录，执行对应命令。看板关闭时插件仍能记录事件。
+
+### Codex
+
+```sh
+codex plugin marketplace add .
+codex plugin add agent-world@agent-world-local
+```
+
+重新打开 Codex，使用 `/hooks` 检查并信任 Agent World 的命令钩子。安装本身不会授予信任。如果插件更新后钩子发生变化，请再次审阅。发起新任务，然后在看板右上角选「本机实时」。
+
+插件还提供 `agent-world` 技能，可要求 Codex「打开 Agent World，查看当前智能体活动」。宿主需要支持本地插件市场和生命周期钩子，并能在执行环境中找到 Node.js。
+
+卸载时运行 `codex plugin remove agent-world@agent-world-local`。若不再使用此插件市场，可执行 `codex plugin marketplace remove agent-world-local`。
+
+### DeepSeek Harness
+
+以下命令将插件安装到 Web 配置。需要 `dsh` 和 `pnpm` 可执行文件。
+
+```sh
+dsh plugin --profile web add .
+dsh web
+```
+
+若 dsh Web 已经运行，重启后再创建新任务。其他配置请将 `web` 换成实际的 profile 名。这里使用本地链接，安装后请保留仓库目录。也可运行 `npm pack`，再用 `dsh plugin --profile web add ./dsh-agent-world-0.1.0.tgz` 安装独立包。
+
+检查配置可运行 `dsh --profile web --dump-config` 并查找 `dsh-agent-world`。卸载用 `dsh plugin --profile web remove dsh-agent-world`。
+
+## 试一条活动
+
+下面的命令创建本地示例工位，并把仓库自带的演示图作为完成快照。它们不会调起 AI 或执行被观察的任务。
+
+```sh
+npm run record -- --id art-01 --name Mira --role 视觉设计 --status working --task "调整场景配色" --title "开始绘制"
+npm run record -- --id art-01 --status done --title "完成预览" --image docs/office.png
+```
+
+为真实会话补充快照时，从详情的「会话信息」复制 ID，向 `record` 同时传入 `--source Codex` 或 `--source dsh` 和 `--id`。省略 `--status` 会保留原有状态。支持 PNG、JPEG 和 WebP，单张上限 2 MiB。完整参数见 `npm run record -- --help`。
+
+## 数据与边界
+
+默认只记录状态、来源、会话标识、角色、模型、工具名、时间与宿主提供的用量。默认关闭消息文本采集，快照需要手动指定。若希望显示任务内容，请先阅读[隐私说明](docs/integration.md#本机数据)，再为需要的宿主设置 `AGENT_WORLD_TEXT=1`。
+
+| 配置 | 默认值 | 作用 |
+| --- | --- | --- |
+| `AGENT_WORLD_HOME` | `~/.agent-world` | 本机数据目录。插件和看板应使用同一绝对路径 |
+| `AGENT_WORLD_PORT` | `4317` | 看板端口，只监听 `127.0.0.1` |
+| `AGENT_WORLD_TEXT` | 关闭 | 在启动宿主前设为 `1`，允许保存截断的任务和回复文本 |
+
+当前版本用于观察活动。派发任务、批准工具调用和终止进程仍在各自宿主内完成。不同电脑、容器或云端沙箱不会自动同步。没有用量报告时会省略 token 指标，不估算费用。
+
+## 开发与验证
+
+```sh
+npm test
+npm ci
+npx playwright install chromium
+npm run test:ui
+npm run test:hosts
+```
+
+- `npm test` 只需 Node，测试事件映射、隔离、存储上限、媒体和本机接口。
+- `test:ui` 使用 Playwright 验证七种视口以及搜索、层切换、实时刷新和离线演示。已有 Chromium 时可通过 `CHROMIUM_PATH` 指定路径。
+- `test:hosts` 需要安装 Codex CLI、dsh 与 pnpm。它在临时目录中创建独立配置，用 Codex 的 `hooks/list` 验证插件发现，并向安装后的脚本输入样例事件。随后通过 dsh Web 的会话存储写入合成轮次。测试不会修改用户的钩子信任设置或请求模型。
+- `npm run dev` 在服务端代码变化时重启看板。前端文件刷新页面即可生效。仅演示用的 `npm run preview` 在端口 3000 监听所有网卡，只提供内嵌样例，不读取数据库。
+
+已在 Linux、Node.js 24.22.3、Codex CLI 0.172.0-alpha.2、dsh 0.3.0-rc.4 上验证。dsh 仍在快速迭代，其他版本的插件接口可能有差异。
+
+## 参考
+
+- [B 站视频 BV1HmUUzLE8E](https://www.bilibili.com/video/BV1HmUUzLE8E) 的办公室布局、楼层选择、列表和快照交互。
+- [geezerrrr/agent-town](https://github.com/geezerrrr/agent-town) 的工位绑定、任务状态和事件分发思路。
+- [Codex 插件](https://developers.openai.com/codex/plugins/build/) 与 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的宿主接口。
+
+仓库中的办公室、头像、城市天际线和海岸插画均为代码绘制的原创素材。没有打包参考视频、第三方游戏资源或 Agent Town 的源码。

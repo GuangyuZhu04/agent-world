@@ -3,6 +3,45 @@ import { existsSync, readFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { openStore } from '../plugins/agent-world/lib/store.mjs'
 
+async function checkAppearance(page, panel) {
+  const office = panel.locator('.world')
+  const scheme = () => office.evaluate((el) => getComputedStyle(el).colorScheme)
+  const hostScheme = () => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)
+  assert.equal(await scheme(), await hostScheme())
+  await panel.locator('#settings').click()
+  assert.ok(await panel.getByRole('radio', { name: '跟随 DSH' }).isChecked())
+  await page.keyboard.press('Escape')
+
+  // Deliberately give DSH a different palette from the browser.
+  await page.getByRole('button', { name: /^(账号菜单|Account menu)$/ }).click()
+  await page.getByRole('menuitem', { name: /^(设置|Settings)$/ }).click()
+  const settings = page.getByRole('dialog', { name: /^(设置|Settings)$/ })
+  const general = settings.getByRole('button', { name: /^(通用设置|General)$/ })
+  const plugin = settings.getByRole('button', { name: 'Agent World', exact: true })
+  const hostDark = settings.getByRole('button', { name: /^(深色|Dark)$/ })
+  await general.click()
+  await hostDark.click()
+  await panel.locator('.world[data-theme="dark"]').waitFor()
+  assert.equal(await scheme(), 'dark')
+  await plugin.click()
+  await settings.getByRole('radio', { name: '浅色' }).check()
+  assert.equal(await scheme(), 'light')
+  assert.equal(await hostScheme(), 'dark')
+  await general.click()
+  await settings.getByRole('button', { name: /^(浅色|Light)$/ }).click()
+  assert.equal(await hostScheme(), 'light')
+  await hostDark.click()
+  assert.equal(await hostScheme(), 'dark')
+  assert.equal(await scheme(), 'light')
+  await page.keyboard.press('Escape')
+  await panel.locator('#settings').click()
+  assert.ok(await panel.getByRole('radio', { name: '浅色' }).isChecked())
+  await panel.getByRole('radio', { name: '跟随 DSH' }).check()
+  assert.equal(await scheme(), 'dark')
+  await panel.getByRole('radio', { name: '浅色' }).check()
+  await page.keyboard.press('Escape')
+}
+
 // Visit the real launch URL in a fresh browser. Never log its temporary token.
 export async function checkPanel(entry, home) {
   const { origin } = new URL(entry)
@@ -14,7 +53,7 @@ export async function checkPanel(entry, home) {
   const browser = await chromium.launch({ executablePath })
   const db = openStore(home)
   try {
-    const page = await browser.newPage({ locale: 'zh-CN', reducedMotion: 'reduce' })
+    const page = await browser.newPage({ locale: 'zh-CN', reducedMotion: 'reduce', colorScheme: 'light' })
     page.setDefaultTimeout(10000)
     const errors = []
     const requests = []
@@ -39,6 +78,7 @@ export async function checkPanel(entry, home) {
     await panel.locator('#help').click()
     assert.doesNotMatch(await panel.locator('#guide').innerText(), /npm start/)
     await page.keyboard.press('Escape')
+    await checkAppearance(page, panel)
 
     // Another process can add a snapshot while the panel stays open.
     const agent = db.snapshot().find((a) => a.source === 'dsh')
@@ -58,6 +98,7 @@ export async function checkPanel(entry, home) {
     await panel.waitFor({ state: 'detached' })
     await open.click()
     await seat.waitFor()
+    assert.equal(await panel.locator('.world').getAttribute('data-theme'), 'light')
     await page.setViewportSize({ width: 390, height: 844 })
     await panel.locator('#back').waitFor()
     assert.ok(await panel.locator('.world').evaluate((el) => el.scrollWidth <= el.clientWidth))
@@ -66,7 +107,7 @@ export async function checkPanel(entry, home) {
     assert.ok(requests.some((url) => url.pathname === '/agent-world/api/events'))
     assert.ok(requests.every((url) => !url.pathname.startsWith('/agent-world/') || url.origin === origin))
     assert.deepEqual(errors, [])
-    console.log('DSH sidebar, live session, snapshot, search, return and mobile panel verified.')
+    console.log('DSH themes, plugin settings, live session, snapshot, search, return and mobile verified.')
   } finally {
     db.close()
     await browser.close()

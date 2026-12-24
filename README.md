@@ -17,11 +17,12 @@ dsh web
 
 如果 DSH Web 已在运行，请先退出旧进程再启动，并刷新原标签页。点击左侧栏的 **Agent World**，办公室会在当前主面板打开，无需运行 `npm start` 或另开网址。左上角的返回箭头可回到原会话。
 
-![DSH Web 侧边栏和内嵌的 Agent World 办公室，图中为演示数据](docs/dsh.png)
+![Agent World 跟随 DSH Web 的浅色外观，图中为演示数据](docs/dsh.png)
 
 - 默认显示「本机实时」。首次打开会看到空办公室，发起新任务后自动显示工位。右上角可随时切换到「演示模式」。
+- 外观默认**跟随 DSH**，切换深浅色时办公室和列表会同步更新。点击看板右上角的齿轮，或打开 **DSH 设置 → Agent World → 外观**，可单独固定为「浅色」或「深色」。选择立即生效，只影响 Agent World。浏览器会分别记住每个 DSH 访问地址的偏好。
 - 关闭面板后仍会记录新活动。DSH 和 Codex 可以分别安装，使用同一数据目录时可在面板中同时查看两个来源。
-- `add .` 会链接当前目录，请保留仓库。之前用这种方式安装的用户，更新同一目录的代码后重启 DSH Web 即可。也可运行 `npm pack` 后执行 `dsh plugin --profile web add ./dsh-agent-world-0.2.0.tgz` 安装独立包。
+- `add .` 会链接当前目录，请保留仓库。之前用这种方式安装的用户，更新同一目录的代码后重启 DSH Web 即可。也可运行 `npm pack` 后执行 `dsh plugin --profile web add ./dsh-agent-world-0.3.0.tgz` 安装独立包。
 - 检查安装可运行 `dsh --profile web --dump-config` 并查找 `dsh-agent-world`。卸载用 `dsh plugin --profile web remove dsh-agent-world`。其他 profile 需包含 Web 界面才能展示面板，无 Web 服务时仍可记录事件。
 
 ## 独立看板（可选）
@@ -39,6 +40,7 @@ npm start
 - 选择工位或按左右方向键切换智能体。点击右侧快照可以放大，按 Esc 关闭。
 - 用楼层箭头翻页，在底部按状态筛选。放大后可拖动场景，点击百分比复位。
 - 切换到「智能体列表」可搜索名称、角色、任务、来源或 ID。
+- 独立看板和离线演示默认跟随系统外观，也可通过右上角的齿轮切换。浏览器禁用本地存储时，选择仅在当前页面生效。
 - 执行 `npm run demo` 生成 `dist/agent-world.html`，可离线打开。这个文件只有演示数据。
 
 ## 连接 Codex（可选）
@@ -90,8 +92,8 @@ npm run test:hosts
 ```
 
 - `npm test` 只需 Node，测试事件映射、隔离、存储上限、媒体、本机接口和 DSH 访问权限。
-- `test:ui` 使用 Playwright 验证七种视口以及搜索、层切换、实时刷新和离线演示。已有 Chromium 时可通过 `CHROMIUM_PATH` 指定路径。
-- `test:hosts` 需要 Playwright、Chromium、Codex CLI、dsh 与 pnpm。它在临时目录中创建独立配置，用 Codex 的 `hooks/list` 验证插件发现，并向安装后的脚本输入样例事件。随后通过 DSH Web 的会话存储写入合成轮次，在 Chromium 中验证侧边栏、实时快照、搜索、返回会话和窄屏显示。可用 `npm run test:hosts -- ./dsh-agent-world-0.2.0.tgz` 验证打包安装。测试不会修改用户的钩子信任设置或请求模型。
+- `test:ui` 使用 Playwright 验证七种视口以及外观切换与保存、搜索、楼层切换、实时刷新和离线演示。已有 Chromium 时可通过 `CHROMIUM_PATH` 指定路径。
+- `test:hosts` 需要 Playwright、Chromium、Codex CLI、dsh 与 pnpm。它在临时目录中创建独立配置，用 Codex 的 `hooks/list` 验证插件发现，并向安装后的脚本输入样例事件。随后通过 DSH Web 的会话存储写入合成轮次，在 Chromium 中验证侧边栏、主题跟随、插件设置、实时快照、搜索、返回会话和窄屏显示。可用 `npm run test:hosts -- ./dsh-agent-world-0.3.0.tgz` 验证打包安装。测试不会修改用户的钩子信任设置或请求模型。
 - `npm run dev` 在服务端代码变化时重启看板。前端文件刷新页面即可生效。仅演示用的 `npm run preview` 在端口 3000 监听所有网卡，只提供内嵌样例，不读取数据库。
 
 已在 Linux、Node.js 24.22.3、Codex CLI 0.172.0-alpha.2、dsh 0.3.0-rc.4 上验证。dsh 仍在快速迭代，其他版本的插件接口可能有差异。

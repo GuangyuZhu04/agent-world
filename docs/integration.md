@@ -29,6 +29,7 @@ flowchart LR
 - Codex 的 [hooks.json](../plugins/agent-world/hooks/hooks.json) 通过插件根目录定位 [capture.mjs](../plugins/agent-world/hooks/capture.mjs)。命令读取 JSON 并返回空对象，不允许、拒绝或改写任何工具调用。输入超过 8 Mi 个字符时跳过该事件。
 - dsh 的 [Cordis 配置](../cordis.patch.yml) 在用户选定的 profile 装载 [dsh.mjs](../plugins/agent-world/dsh.mjs)。全局监听器接收已提交的会话事件，卸载时释放数据库连接。
 - Web 配置通过 [客户端入口](../plugins/agent-world/dsh-client.js) 注册 `sidebar.panellist` 导航项和 `main` 面板。打开面板时按需加载办公室，在 Shadow DOM 内隔离样式和快捷键。返回会话会关闭实时订阅并清理定时器。
+- DSH 的 `settings.section` 与看板齿轮共用[外观设置](../plugins/agent-world/public/appearance.js)。默认读取 `ctx.theme.getTheme().active.colorScheme`，监听 `theme/change`，关闭对应界面时取消监听。固定深浅色只写入当前站点的 `localStorage`（`agent-world.appearance`）。更换浏览器、域名或端口后需单独设置。
 - [只读接口](../plugins/agent-world/lib/dashboard.mjs) 挂载到 DSH 已有的 `webServer`，使用相对路径请求活动、快照与面板资源。插件不另开端口，也不在 DSH 下提供可独立打开的 HTML 文档。
 - [适配器](../plugins/agent-world/lib/adapters.mjs) 以来源和会话 ID 组合为工位标识。Codex 提供 `agent_id` 时将子智能体单独列出，缺少它的事件按会话归属。dsh 使用 `session.id`，结合 `header.origin`、`delegationDepth` 和 `parentSession` 展示父子关系。
 - 显示的状态是最后一条有效事件。宿主被强制终止、钩子跳过或未报告结束时，状态可能滞后。计时从最近一条可用的开始记录计算，历史裁剪后只能反映保留时间段。

@@ -659,7 +659,7 @@ function station(c, index, agent, selected, tick) {
   c.restore()
 }
 
-export function createOffice(canvas) {
+export function createOffice(canvas, signal) {
   const c = canvas.getContext('2d')
   let floor = -1,
     base,
@@ -698,13 +698,14 @@ export function createOffice(canvas) {
       rect(x, y + 2, 3, 1, '#eeeaff')
     }
   }
-  setInterval(() => {
+  const timer = setInterval(() => {
     if (!reduced.matches && !document.hidden && canvas.offsetWidth && performance.now() - last > 118) {
       tick++
       draw()
       last = performance.now()
     }
   }, 125)
+  signal?.addEventListener('abort', () => clearInterval(timer), { once: true })
   return (agents, key, page) => {
     if (floor !== page) {
       base = room(page)

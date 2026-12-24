@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 const read = (name) =>
   readFileSync(new URL('../plugins/agent-world/public/' + name, import.meta.url), 'utf8')
 const logo = 'data:image/svg+xml;base64,' + Buffer.from(read('logo.svg')).toString('base64')
-const scripts = ['office.js', 'demo.js', 'app.js']
+const scripts = ['office.js', 'demo.js', 'app.js', 'main.js']
   .map((name) =>
     read(name)
       .replace(/^import\s+\{[^}]+\}\s+from\s+['"][^'"]+['"];?\s*$/gm, '')
@@ -21,7 +21,7 @@ const html = read('index.html')
     () => '<style>' + read('style.css') + '</style>',
   )
   .replace(
-    '<script type="module" src="/app.js"></script>',
+    '<script type="module" src="/main.js"></script>',
     () => '<script type="module">' + scripts + '</script>',
   )
 const output = new URL('../dist/agent-world.html', import.meta.url)

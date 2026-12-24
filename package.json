@@ -1,12 +1,17 @@
 {
   "name": "dsh-agent-world",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "A local isometric activity viewer for Codex and DeepSeek Harness",
   "license": "MIT",
   "type": "module",
   "repository": "github:GuangyuZhu04/agent-world",
   "main": "plugins/agent-world/dsh.mjs",
+  "exports": {
+    ".": "./plugins/agent-world/dsh.mjs",
+    "./client": "./plugins/agent-world/dsh-client.js",
+    "./package.json": "./package.json"
+  },
   "files": [
     "plugins/agent-world/",
     "cordis.patch.yml"
@@ -18,6 +23,14 @@
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-renderer"
+      ]
     }
   },
   "scripts": {

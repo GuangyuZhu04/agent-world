@@ -6,9 +6,27 @@
 
 [列表视图](docs/list.png) · [手机布局](docs/mobile.png) · [事件映射与隐私](docs/integration.md) · [MIT 许可证](LICENSE)
 
-## 先看看界面
+## 在 DSH 内使用
 
-需要 Node.js **22.13+**，建议使用 24 LTS。运行看板只用 Node.js 内置模块，无需安装 npm 依赖或提供模型密钥。
+需要 Node.js **22.13+**（建议 24 LTS）、DeepSeek Harness 和 pnpm。在仓库根目录安装到 Web 配置。
+
+```sh
+dsh plugin --profile web add .
+dsh web
+```
+
+如果 DSH Web 已在运行，请先退出旧进程再启动，并刷新原标签页。点击左侧栏的 **Agent World**，办公室会在当前主面板打开，无需运行 `npm start` 或另开网址。左上角的返回箭头可回到原会话。
+
+![DSH Web 侧边栏和内嵌的 Agent World 办公室，图中为演示数据](docs/dsh.png)
+
+- 默认显示「本机实时」。首次打开会看到空办公室，发起新任务后自动显示工位。右上角可随时切换到「演示模式」。
+- 关闭面板后仍会记录新活动。DSH 和 Codex 可以分别安装，使用同一数据目录时可在面板中同时查看两个来源。
+- `add .` 会链接当前目录，请保留仓库。之前用这种方式安装的用户，更新同一目录的代码后重启 DSH Web 即可。也可运行 `npm pack` 后执行 `dsh plugin --profile web add ./dsh-agent-world-0.2.0.tgz` 安装独立包。
+- 检查安装可运行 `dsh --profile web --dump-config` 并查找 `dsh-agent-world`。卸载用 `dsh plugin --profile web remove dsh-agent-world`。其他 profile 需包含 Web 界面才能展示面板，无 Web 服务时仍可记录事件。
+
+## 独立看板（可选）
+
+单独使用 Codex 或只想体验界面时，可以运行本地看板。运行看板只用 Node.js 内置模块，无需安装 npm 依赖或提供模型密钥。
 
 ```sh
 git clone https://github.com/GuangyuZhu04/agent-world.git
@@ -23,11 +41,9 @@ npm start
 - 切换到「智能体列表」可搜索名称、角色、任务、来源或 ID。
 - 执行 `npm run demo` 生成 `dist/agent-world.html`，可离线打开。这个文件只有演示数据。
 
-## 连接本机活动
+## 连接 Codex（可选）
 
-看板是独立的本地网页。两个插件负责把事件写入同一台机器上的数据库。**可以只安装一个插件**。在另一个终端进入仓库根目录，执行对应命令。看板关闭时插件仍能记录事件。
-
-### Codex
+从仓库根目录执行以下命令。活动可在 DSH 内嵌面板或独立看板中查看。
 
 ```sh
 codex plugin marketplace add .
@@ -39,19 +55,6 @@ codex plugin add agent-world@agent-world-local
 插件还提供 `agent-world` 技能，可要求 Codex「打开 Agent World，查看当前智能体活动」。宿主需要支持本地插件市场和生命周期钩子，并能在执行环境中找到 Node.js。
 
 卸载时运行 `codex plugin remove agent-world@agent-world-local`。若不再使用此插件市场，可执行 `codex plugin marketplace remove agent-world-local`。
-
-### DeepSeek Harness
-
-以下命令将插件安装到 Web 配置。需要 `dsh` 和 `pnpm` 可执行文件。
-
-```sh
-dsh plugin --profile web add .
-dsh web
-```
-
-若 dsh Web 已经运行，重启后再创建新任务。其他配置请将 `web` 换成实际的 profile 名。这里使用本地链接，安装后请保留仓库目录。也可运行 `npm pack`，再用 `dsh plugin --profile web add ./dsh-agent-world-0.1.0.tgz` 安装独立包。
-
-检查配置可运行 `dsh --profile web --dump-config` 并查找 `dsh-agent-world`。卸载用 `dsh plugin --profile web remove dsh-agent-world`。
 
 ## 试一条活动
 
@@ -71,7 +74,7 @@ npm run record -- --id art-01 --status done --title "完成预览" --image docs/
 | 配置 | 默认值 | 作用 |
 | --- | --- | --- |
 | `AGENT_WORLD_HOME` | `~/.agent-world` | 本机数据目录。插件和看板应使用同一绝对路径 |
-| `AGENT_WORLD_PORT` | `4317` | 看板端口，只监听 `127.0.0.1` |
+| `AGENT_WORLD_PORT` | `4317` | 仅用于独立看板，只监听 `127.0.0.1` |
 | `AGENT_WORLD_TEXT` | 关闭 | 在启动宿主前设为 `1`，允许保存截断的任务和回复文本 |
 
 当前版本用于观察活动。派发任务、批准工具调用和终止进程仍在各自宿主内完成。不同电脑、容器或云端沙箱不会自动同步。没有用量报告时会省略 token 指标，不估算费用。
@@ -86,9 +89,9 @@ npm run test:ui
 npm run test:hosts
 ```
 
-- `npm test` 只需 Node，测试事件映射、隔离、存储上限、媒体和本机接口。
+- `npm test` 只需 Node，测试事件映射、隔离、存储上限、媒体、本机接口和 DSH 访问权限。
 - `test:ui` 使用 Playwright 验证七种视口以及搜索、层切换、实时刷新和离线演示。已有 Chromium 时可通过 `CHROMIUM_PATH` 指定路径。
-- `test:hosts` 需要安装 Codex CLI、dsh 与 pnpm。它在临时目录中创建独立配置，用 Codex 的 `hooks/list` 验证插件发现，并向安装后的脚本输入样例事件。随后通过 dsh Web 的会话存储写入合成轮次。测试不会修改用户的钩子信任设置或请求模型。
+- `test:hosts` 需要 Playwright、Chromium、Codex CLI、dsh 与 pnpm。它在临时目录中创建独立配置，用 Codex 的 `hooks/list` 验证插件发现，并向安装后的脚本输入样例事件。随后通过 DSH Web 的会话存储写入合成轮次，在 Chromium 中验证侧边栏、实时快照、搜索、返回会话和窄屏显示。可用 `npm run test:hosts -- ./dsh-agent-world-0.2.0.tgz` 验证打包安装。测试不会修改用户的钩子信任设置或请求模型。
 - `npm run dev` 在服务端代码变化时重启看板。前端文件刷新页面即可生效。仅演示用的 `npm run preview` 在端口 3000 监听所有网卡，只提供内嵌样例，不读取数据库。
 
 已在 Linux、Node.js 24.22.3、Codex CLI 0.172.0-alpha.2、dsh 0.3.0-rc.4 上验证。dsh 仍在快速迭代，其他版本的插件接口可能有差异。

@@ -126,6 +126,10 @@ test('installed-style hook stdin, Cordis listener and CLI update one store', (t)
   assert.equal(run('hooks/capture', [], 'invalid').status, 0)
   let send, dispose
   apply({
+    inject(services) {
+      // No Web server in this profile. The session listener still works.
+      assert.deepEqual(services, ['webServer'])
+    },
     on(event, fn, config) {
       assert.equal(event, 'session/event')
       assert.equal(config.global, true)

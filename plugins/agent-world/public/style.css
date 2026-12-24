@@ -1,4 +1,16 @@
-:root {
+:host {
+  container: world / size;
+  contain: layout paint;
+}
+body {
+  container: world / inline-size;
+}
+.world {
+  height: 100%;
+  overflow: auto;
+}
+:root,
+.world {
   color-scheme: dark;
   --bg: #0e0e17;
   --panel: #181825;
@@ -28,7 +40,8 @@
 [hidden] {
   display: none !important;
 }
-body {
+body,
+.world {
   margin: 0;
   color: var(--text);
   background: var(--bg);
@@ -243,13 +256,16 @@ nav button[aria-pressed='true']::after {
 }
 main {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(325px, 25.5vw, 425px);
+  grid-template-columns: minmax(0, 1fr) clamp(325px, 25.5cqw, 425px);
   grid-template-rows: minmax(0, 1fr) auto;
   gap: 14px var(--gap);
   padding: 26px 0 20px;
   height: calc(100dvh - 75px);
   min-height: 670px;
   max-height: 1110px;
+}
+.world main {
+  height: calc(100cqh - 75px);
 }
 .panel {
   border: 1px solid var(--edge);
@@ -925,7 +941,7 @@ pre {
   max-height: 78dvh;
   object-fit: contain;
 }
-@media (min-width: 1550px) {
+@container world (min-width: 1550px) {
   .summary,
   .asideHead,
   .activity,
@@ -942,7 +958,7 @@ pre {
     font-size: 16px;
   }
 }
-@media (max-width: 1100px) {
+@container world (max-width: 1100px) {
   .wrap {
     width: 96%;
   }
@@ -975,8 +991,9 @@ pre {
     padding: 3px 7px;
   }
 }
-@media (max-width: 880px) {
-  main {
+@container world (max-width: 880px) {
+  main,
+  .world main {
     grid-template-columns: 1fr;
     grid-template-rows: auto auto auto;
     max-height: none;
@@ -985,7 +1002,7 @@ pre {
     min-height: 0;
   }
   .hub {
-    height: clamp(430px, 73vw, 675px);
+    height: clamp(430px, 73cqw, 675px);
   }
   .hub.expanded {
     height: auto;
@@ -1060,9 +1077,12 @@ pre {
     bottom: 11px;
   }
 }
-@media (max-width: 580px) {
+@container world (max-width: 580px) {
+  .world h1 img {
+    display: none;
+  }
   .hub {
-    height: calc(61vw + 143px);
+    height: calc(61cqw + 143px);
     min-height: 355px;
   }
   .panel {
@@ -1147,7 +1167,7 @@ pre {
     width: min(105cqw, 135cqh);
   }
 }
-@media (max-width: 375px) {
+@container world (max-width: 375px) {
   .tools .icon {
     width: 29px;
   }

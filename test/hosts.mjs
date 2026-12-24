@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { once } from 'node:events'
+import { checkPanel } from './dsh-panel.mjs'
 import { openStore } from '../plugins/agent-world/lib/store.mjs'
 
 const root = mkdtempSync(join(tmpdir(), 'agent-world-hosts-'))
@@ -89,7 +90,7 @@ async function testCodex() {
 }
 
 async function testDsh() {
-  run('dsh', ['plugin', '--profile', 'web', 'add', '.'])
+  run('dsh', ['plugin', '--profile', 'web', 'add', process.argv[2] ?? '.'])
   assert.match(run('dsh', ['--profile', 'web', '--dump-config']), /name: dsh-agent-world/)
   // Exercise the real DSH post-commit session feed inside a temporary Web profile.
   writeFileSync(
@@ -126,17 +127,18 @@ async function testDsh() {
       cwd: resolve('.'),
     },
   )
-  const timer = setTimeout(() => child.kill(), 30000)
+  const timer = setTimeout(() => child.kill(), 60000)
   try {
-    let done = false
+    let entry,
+      done = false
     child.stderr.resume()
     for await (const line of createInterface({ input: child.stdout })) {
-      if (line.includes('AGENT_WORLD_FIXTURE_READY')) {
-        done = true
-        break
-      }
+      if (line.startsWith('dsh web: ')) entry = line.slice('dsh web: '.length).trim()
+      if (line.includes('AGENT_WORLD_FIXTURE_READY')) done = true
+      if (entry && done) break
     }
-    assert.ok(done, 'DSH Web did not publish the fixture')
+    assert.ok(entry && done, 'DSH Web did not publish the launch URL and fixture')
+    await checkPanel(entry, env.AGENT_WORLD_HOME)
     console.log('dsh Web loaded the bundle and published a synthetic turn through the session store.')
   } finally {
     clearTimeout(timer)

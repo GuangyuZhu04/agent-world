@@ -21,6 +21,7 @@ const url = 'http://127.0.0.1:' + server.address().port
 const errors = []
 const context = await browser.newContext({
   reducedMotion: 'reduce',
+  colorScheme: 'light',
   viewport: { width: 1440, height: 900 },
 })
 const page = await context.newPage()
@@ -29,6 +30,42 @@ page.on('pageerror', (e) => errors.push(e.message))
 const click = (sel) => page.locator(sel).click()
 const wait = (sel) => page.locator(sel).first().waitFor()
 const content = (sel) => page.locator(sel).textContent()
+const scheme = () => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)
+const appearance = (name) => page.getByRole('radio', { name })
+async function checkAppearance() {
+  await wait('.seat')
+  assert.equal(await scheme(), 'light')
+  const scene = () => page.locator('#room').evaluate((el) => el.toDataURL())
+  const day = await scene()
+  const background = () => page.locator('.hub').evaluate((el) => getComputedStyle(el).backgroundColor)
+  const lightPanel = await background()
+  await click('#plus')
+  await click('#settings')
+  assert.ok(await appearance('跟随系统').isChecked())
+  await appearance('深色').check()
+  assert.equal(await scheme(), 'dark')
+  assert.notEqual(await background(), lightPanel)
+  assert.ok((await scene()) !== day, 'Canvas should redraw even with reduced motion')
+  await page.keyboard.press('ArrowLeft')
+  assert.ok(await appearance('浅色').isChecked())
+  assert.equal(await scheme(), 'light')
+  assert.ok((await scene()) === day)
+  await page.keyboard.press('Escape')
+  assert.equal(await content('#zoom'), '125%')
+  assert.equal(await content('.agentName strong'), 'Mira')
+
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.reload()
+  await wait('.seat')
+  assert.equal(await scheme(), 'light')
+  await click('#settings')
+  assert.ok(await appearance('浅色').isChecked())
+  await appearance('跟随系统').check()
+  assert.equal(await scheme(), 'dark')
+  await page.keyboard.press('Escape')
+  await page.emulateMedia({ colorScheme: 'light' })
+  await wait('html[data-theme="light"]')
+}
 const layout = async (width, height) => {
   await page.setViewportSize({ width, height })
   await wait('.seat')
@@ -53,6 +90,7 @@ const layout = async (width, height) => {
 }
 try {
   await page.goto(url)
+  await checkAppearance()
   for (const [w, h] of [
     [320, 650],
     [390, 844],
@@ -130,11 +168,17 @@ try {
   await page.setContent(readFileSync(new URL('../dist/agent-world.html', import.meta.url), 'utf8'))
   await wait('.seat')
   assert.equal(await page.locator('.seat').count(), 6)
+  await click('#settings')
+  await appearance('深色').check()
+  assert.equal(await scheme(), 'dark')
+  await page.keyboard.press('Escape')
   await click('#listTab')
   assert.equal(await page.locator('.row').count(), 12)
   assert.deepEqual(external, [])
   assert.deepEqual(errors, [])
-  console.log('Passed 7 viewports, office, list, keyboard, filters, snapshots, live SSE and offline demo.')
+  console.log(
+    'Passed 7 viewports, themes, office, list, keyboard, filters, snapshots, live SSE and offline demo.',
+  )
 } finally {
   if (errors.length) console.error(errors)
   await browser.close()

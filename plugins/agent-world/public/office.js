@@ -51,23 +51,79 @@ function pencils(c) {
   return { rect, line, poly, oval, glow, sprite }
 }
 
+// Daylight changes the room and furniture, leaving character and monitor colors intact.
+const rooms = {
+  dark: {
+    skies: [
+      ['#393086', '#9762db', '#fc88b3', '#ffcb94'],
+      ['#252465', '#4059ab', '#38a3c9', '#f6a6c7'],
+    ],
+    towers: [
+      ['#9460a7', '#c278ad'],
+      ['#675098', '#715699'],
+      ['#363565', '#454478'],
+    ],
+    windows: ['#ffcd92', '#bfb3ff'],
+    walls: ['#786797', '#9485b5'],
+    frame: '#352f59',
+    mullion: '#262342',
+    floor: ['#827bad', '#756c9c', '#7a70a2'],
+    reflections: ['#fca4d11b', '#d0adff32'],
+    rug: '#675f89',
+    selected: '#9c86cb',
+    divider: '#958ec0',
+    side: '#786c99',
+    desk: '#e6dbfa',
+    drawer: '#9f96c3',
+    cabinet: '#675e91',
+    sleep: '#eeeaff',
+  },
+  light: {
+    skies: [
+      ['#52aaf1', '#9eddff', '#f0faff', '#ffdfbf'],
+      ['#648be2', '#81cffd', '#b3f1fa', '#ffe5c9'],
+    ],
+    towers: [
+      ['#afd4ef', '#bdd7f2'],
+      ['#8eaddc', '#92bfe0'],
+      ['#687fb8', '#7599c8'],
+    ],
+    windows: ['#dafaff', '#aacaf1'],
+    walls: ['#c2cde7', '#e1e7f8'],
+    frame: '#7584ae',
+    mullion: '#495981',
+    floor: ['#fff3e2', '#eed9c5', '#f5e1cc'],
+    reflections: ['#fffce282', '#fff9f066'],
+    rug: '#c3c9e4',
+    selected: '#af99ee',
+    divider: '#c8d4ef',
+    side: '#a1afd3',
+    desk: '#fffbf4',
+    drawer: '#e6e5f7',
+    cabinet: '#a2acd0',
+    sleep: '#675889',
+  },
+}
+
 // The panorama is painted on a flat surface and sheared into the window strips.
-function skyline(length, side, floor) {
+function skyline(length, side, floor, palette) {
   const pane = document.createElement('canvas')
   pane.width = length
   pane.height = 44
   const p = pane.getContext('2d')
   const { rect, oval, glow, line } = pencils(p)
   const rand = random(99 + floor * 17 + side)
-  const colors =
-    floor % 2 ? ['#252465', '#4059ab', '#38a3c9', '#f6a6c7'] : ['#393086', '#9762db', '#fc88b3', '#ffcb94']
+  const day = palette === rooms.light
+  const colors = palette.skies[floor % 2]
   const gradient = p.createLinearGradient(0, 0, 0, 40)
   colors.forEach((color, i) => gradient.addColorStop(i / 3, color))
   rect(0, 0, length, 44, gradient)
   const sx = side === 1 ? length * 0.62 : length * 0.36
+  // Keep the seeded buildings in the same places when the stars disappear.
   for (let i = 0; i < 90; i++) {
     const x = rand() * length,
       y = rand() * 22
+    if (day) continue
     rect(x, y, 1, 1, '#fff9edb3')
     if (i % 19 === 0) {
       rect(x - 1, y, 3, 1, '#fff4eca1')
@@ -77,10 +133,16 @@ function skyline(length, side, floor) {
   for (let i = 0; i < 23; i++) {
     const x = rand() * length,
       y = 6 + rand() * 22
-    rect(x, y, 7 + rand() * 23, 1, '#ffd2df55')
-    rect(x + 3, y - 1, 3 + rand() * 10, 1, '#ffe4e336')
+    rect(x, y, 7 + rand() * 23, 1, day ? '#ffffffad' : '#ffd2df55')
+    rect(x + 3, y - 1, 3 + rand() * 10, day ? 3 : 1, day ? '#ffffff86' : '#ffe4e336')
   }
-  if (side === 1) {
+  if (side === 1 && day) {
+    p.save()
+    p.globalCompositeOperation = 'screen'
+    glow(sx, 12, 26, '#fff9bdeb')
+    p.restore()
+    oval(sx, 12, 6, 6, '#fffdd2')
+  } else if (side === 1) {
     glow(sx, 20, 35, '#ffd991c4')
     oval(sx, 19, 7, 7, floor % 2 ? '#ddfaff' : '#fff9cb')
     rect(sx - 8, 21, 18, 1, '#ffbac6')
@@ -91,11 +153,7 @@ function skyline(length, side, floor) {
     while (x < length) {
       const w = 4 + Math.floor(rand() * 10),
         h = Math.floor(rand() * 17) + 11 - layer * 4
-      const color = [
-        ['#9460a7', '#c278ad'],
-        ['#675098', '#715699'],
-        ['#363565', '#454478'],
-      ][layer][rand() < 0.5 ? 1 : 0]
+      const color = palette.towers[layer][rand() < 0.5 ? 1 : 0]
       const y = 44 - h
       rect(x, y, w, h, color)
       if (rand() > 0.5) rect(x + 1, y - 2, w - 4, 3, color)
@@ -103,10 +161,10 @@ function skyline(length, side, floor) {
         rect(x + 2, y - 7, 1, 8, color)
         rect(x + 2, y - 8, 1, 1, '#ff8f9b')
       }
-      rect(x, y, 1, h, '#ffbfd256')
+      rect(x, y, 1, h, day ? '#ffffee9c' : '#ffbfd256')
       for (let j = 2; j < w - 1; j += 3)
         for (let k = y + 3; k < 44; k += 4) {
-          if (rand() < 0.55) rect(x + j, k, 1, 2, rand() > 0.4 ? '#ffcd92' : '#bfb3ff')
+          if (rand() < 0.55) rect(x + j, k, 1, 2, palette.windows[rand() > 0.4 ? 0 : 1])
         }
       x += w + Math.floor(rand() * 3)
     }
@@ -174,28 +232,28 @@ function plant(c, x, y, big = false) {
   c.restore()
 }
 
-function wall(c, side, floor) {
+function wall(c, side, floor, palette) {
   const { rect, poly, line } = pencils(c)
   const length = side === 1 ? 280 : 196
   const point = (a, b) => [222 + a * side, 12 + a * 0.5 + b]
   const slab = (a, b, d, e, col, stroke) =>
     poly([point(a, b), point(d, b), point(d, e), point(a, e)], col, stroke)
-  slab(0, 0, length, 67, side === 1 ? '#786797' : '#9485b5', ink)
+  slab(0, 0, length, 67, palette.walls[side === 1 ? 0 : 1], ink)
   slab(0, 1, length, 4, '#e2d7ff')
   slab(0, 5, length, 6, '#564773')
   slab(0, 58, length, 61, '#b7a5d6')
   slab(0, 62, length, 67, '#4c426e', ink)
   line(point(0, 63), point(length, 63), '#9a86bf')
   const max = length - 27
-  slab(4, 7, max + 1, 56, '#352f59', ink)
-  const sky = skyline(max - 6, side, floor)
+  slab(4, 7, max + 1, 56, palette.frame, ink)
+  const sky = skyline(max - 6, side, floor, palette)
   for (let i = 6; i < max; i++) {
     const [x, y] = point(i, 9)
     c.drawImage(sky, side === 1 ? i - 6 : max - 1 - i, 0, 1, 44, round(x), round(y), 1, 44)
   }
   for (let i = 5; i <= max; i += 41) {
-    slab(i, 8, i + 2, 54, '#262342')
-    line(point(i, 9), point(i, 52), '#665789')
+    slab(i, 8, i + 2, 54, palette.mullion)
+    line(point(i, 9), point(i, 52), palette === rooms.light ? '#c7ddf9' : '#665789')
     line(point(i + 3, 9), point(i + 3, 52), '#ffddf650')
   }
   slab(4, 54, max, 56, '#cab5e3')
@@ -214,7 +272,7 @@ function wall(c, side, floor) {
   rect(px, py, 3, 3, '#ffedbc')
 }
 
-function room(floor) {
+function room(floor, palette) {
   const base = document.createElement('canvas')
   base.width = W
   base.height = H
@@ -240,22 +298,22 @@ function room(floor) {
       glow(x + 5, y + 5 * m, 7, '#a57fff68')
     }
   }
-  tile(0, 0, 280, 196, '#827bad')
+  tile(0, 0, 280, 196, palette.floor[0])
   const rand = random(3)
   for (let u = 0; u < 280; u += 28)
     for (let v = 0; v < 196; v += 28) {
-      tile(u, v, 28, 28, rand() > 0.56 ? '#756c9c' : '#7a70a2')
+      tile(u, v, 28, 28, palette.floor[rand() > 0.56 ? 1 : 2])
       line(p(u, v), p(u + 28, v), '#534a804d')
       line(p(u, v), p(u, v + 28), '#4d49764d')
       line(p(u + 2, v), p(u + 29, v + 1), '#d8d6ff2b')
     }
   line(a, b, '#cec3ef')
   line(b, d, '#c1b5f5')
-  wall(c, -1, floor)
-  wall(c, 1, floor)
+  wall(c, -1, floor, palette)
+  wall(c, 1, floor, palette)
   // Long bands of window light on the floor.
-  for (let i = 5; i < 260; i += 41) tile(i, 0, 36, 33, '#fca4d11b')
-  for (let i = 5; i < 173; i += 41) tile(0, i, 28, 35, '#d0adff32')
+  for (let i = 5; i < 260; i += 41) tile(i, 0, 36, 33, palette.reflections[0])
+  for (let i = 5; i < 173; i += 41) tile(0, i, 28, 35, palette.reflections[1])
   poly(
     [
       [222, 11],
@@ -455,7 +513,7 @@ export function portrait(canvas, n) {
   head(c, 4, 5, n)
 }
 
-function station(c, index, agent, selected, tick) {
+function station(c, index, agent, selected, tick, palette) {
   const [x, y] = seats[index]
   c.save()
   c.translate(round(x), round(y))
@@ -474,17 +532,17 @@ function station(c, index, agent, selected, tick) {
   const left = (u, v, w, h, z, color, stroke) =>
     poly([pt(u, v, z), pt(u, v + w, z), pt(u, v + w, z + h), pt(u, v, z + h)], color, stroke)
   top(-41, -33, 80, 65, 0, '#37295745')
-  top(-37, -30, 74, 58, 0, selected ? '#9c86cb' : '#675f89')
+  top(-37, -30, 74, 58, 0, selected ? palette.selected : palette.rug)
   if (selected) {
     top(-37, -30, 74, 58, 0, '#c7a3ff33', '#dad0ff')
     glow(0, -24, 44, '#9a6ffe48')
   }
   // Low dividers, pinned memo sheets and aluminum trim.
-  back(-37, -30, 70, 31, 0, selected ? '#aba0dc' : '#958ec0', ink)
+  back(-37, -30, 70, 31, 0, selected ? '#aba0dc' : palette.divider, ink)
   left(-37, -30, 58, 31, 0, '#a89fca', ink)
   top(-39, -32, 73, 2, 31, '#ece0ff', ink)
   top(-39, -30, 2, 59, 31, '#e1d6ff', ink)
-  left(-39, -30, 59, 31, 0, '#786c99', ink)
+  left(-39, -30, 59, 31, 0, palette.side, ink)
   left(-37, -15, 13, 14, 10, '#e1d7f1')
   left(-37, -14, 10, 6, 16, '#88c9ce')
   left(-37, -15, 14, 1, 21, '#f3eafd')
@@ -495,8 +553,8 @@ function station(c, index, agent, selected, tick) {
   back(21, -30, 4, 1, 26, '#c07a5e')
   if (!agent) c.globalAlpha = 0.78
   // Drawers, desk and keyboard.
-  back(15, -2, 15, 17, 0, '#9f96c3', ink)
-  left(30, -25, 23, 17, 0, '#675e91', ink)
+  back(15, -2, 15, 17, 0, palette.drawer, ink)
+  left(30, -25, 23, 17, 0, palette.cabinet, ink)
   back(-31, -2, 5, 17, 0, '#7d73a2', ink)
   for (const j of [3, 10]) {
     back(16, -2, 13, 6, j - 2, '#b9add9', '#61547e')
@@ -504,7 +562,7 @@ function station(c, index, agent, selected, tick) {
   }
   back(-32, -1, 63, 3, 16, '#b2a1d7', ink)
   left(31, -26, 25, 3, 16, '#776a9b', ink)
-  top(-32, -26, 63, 25, 19, selected ? '#fff0ff' : '#e6dbfa', ink)
+  top(-32, -26, 63, 25, 19, selected ? '#fff0ff' : palette.desk, ink)
   top(-6, -12, 20, 9, 19.3, '#867caa')
   top(-7, -10, 18, 6, 20, '#383457', ink)
   for (let k = -6; k < 10; k += 3) top(k, -9, 2, 3, 20, '#9388b2')
@@ -662,6 +720,7 @@ function station(c, index, agent, selected, tick) {
 export function createOffice(canvas, signal) {
   const c = canvas.getContext('2d')
   let floor = -1,
+    palette = rooms.dark,
     base,
     scene = [],
     selected,
@@ -677,7 +736,7 @@ export function createOffice(canvas, signal) {
     c.clearRect(0, 0, W, H)
     c.drawImage(base, 0, 0)
     for (const i of [0, 1, 3, 2, 4, 5])
-      station(c, i, scene[i], selected === scene[i]?.key && !!selected, tick)
+      station(c, i, scene[i], selected === scene[i]?.key && !!selected, tick, palette)
     for (const [x, y] of [
       [109, 87],
       [349, 88],
@@ -685,7 +744,7 @@ export function createOffice(canvas, signal) {
       [263, 52],
       [190, 53],
     ]) {
-      if ((tick + x) % 30 < 8) {
+      if (palette === rooms.dark && (tick + x) % 30 < 8) {
         rect(x, y, 1, 1, '#ffe89e')
         glow(x, y, 4, '#ffd09277')
       }
@@ -693,9 +752,9 @@ export function createOffice(canvas, signal) {
     if (tick % 54 < 32) {
       const x = 416 + Math.floor((tick % 54) / 10),
         y = 243 - Math.floor((tick % 54) / 4)
-      rect(x, y, 3, 1, '#eeeaff')
-      rect(x + 1, y + 1, 1, 1, '#eeeaff')
-      rect(x, y + 2, 3, 1, '#eeeaff')
+      rect(x, y, 3, 1, palette.sleep)
+      rect(x + 1, y + 1, 1, 1, palette.sleep)
+      rect(x, y + 2, 3, 1, palette.sleep)
     }
   }
   const timer = setInterval(() => {
@@ -706,13 +765,22 @@ export function createOffice(canvas, signal) {
     }
   }, 125)
   signal?.addEventListener('abort', () => clearInterval(timer), { once: true })
-  return (agents, key, page) => {
-    if (floor !== page) {
-      base = room(page)
-      floor = page
-    }
-    scene = agents
-    selected = key
-    draw()
+  return {
+    setTheme(theme) {
+      palette = rooms[theme]
+      if (base) {
+        base = room(floor, palette)
+        draw()
+      }
+    },
+    update(agents, key, page) {
+      if (floor !== page) {
+        base = room(page, palette)
+        floor = page
+      }
+      scene = agents
+      selected = key
+      draw()
+    },
   }
 }

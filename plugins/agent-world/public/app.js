@@ -1,8 +1,9 @@
 import { W, H, seats, createOffice, portrait } from './office.js'
 import { demoAgents } from './demo.js'
+import { mountAppearance } from './appearance.js'
 
 // Mounted once per document or DSH panel. All selectors and shortcuts stay in that root.
-export function mount(root, { base, signal, back } = {}) {
+export function mount(root, { base, signal, back, watchTheme } = {}) {
   const embedded = !!back
   const url = (path) => (base ? new URL(path.slice(1), base) : path)
   const $ = (id) => root.getElementById(id)
@@ -19,6 +20,8 @@ export function mount(root, { base, signal, back } = {}) {
     pulse: 'M2 12h5l3-8 4 16 3-8h5',
     layers: 'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
     plug: 'M9 2v6m6-6v6M5 8h14M7 8v4a5 5 0 0 0 10 0V8m-5 9v5',
+    settings:
+      'M9.5 2h5l.6 2.6 2.3 1.3 2.5-.7 2.4 4.2-1.9 1.9v2.1l1.9 1.8-2.4 4.1-2.6-.8-2.2 1.2-.6 2.3h-5l-.6-2.3-2.2-1.2-2.6.8-2.4-4.1 1.9-1.8v-2.1L1.7 9.4l2.4-4.2 2.5.7 2.3-1.3zM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0',
     left: 'm14.5 6-6 6 6 6',
     right: 'm9.5 6 6 6-6 6',
     down: 'm6 9 6 6 6-6',
@@ -57,7 +60,16 @@ export function mount(root, { base, signal, back } = {}) {
     error: '异常',
   }
   const demo = demoAgents()
-  const draw = createOffice($('room'), signal)
+  const office = createOffice($('room'), signal)
+  const surface = embedded ? root.querySelector('.world') : document.documentElement
+  mountAppearance(root, { signal, watchTheme }, (theme) => {
+    surface.dataset.theme = theme
+    if (!embedded) {
+      const meta = root.querySelector('meta[name="theme-color"]')
+      if (meta) meta.content = getComputedStyle(root.querySelector('header')).backgroundColor
+    }
+    office.setTheme(theme)
+  })
   const offline = !embedded && document.body.hasAttribute('data-offline')
   if (embedded) {
     $('back').hidden = false
@@ -210,7 +222,7 @@ export function mount(root, { base, signal, back } = {}) {
       el.append(label)
       $('seats').append(el)
     }
-    draw(visible, ui.selected, ui.page)
+    office.update(visible, ui.selected, ui.page)
   }
   function renderList(items) {
     const rows = $('rows'),
@@ -451,6 +463,7 @@ export function mount(root, { base, signal, back } = {}) {
     render()
   }
   $('help').onclick = () => $('guide').showModal()
+  $('settings').onclick = () => $('preferences').showModal()
   root.querySelectorAll('dialog').forEach((dialog) => {
     dialog.querySelector('.close').onclick = () => dialog.close()
     dialog.onclick = (e) => {

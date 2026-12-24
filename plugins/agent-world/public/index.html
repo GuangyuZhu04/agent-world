@@ -35,6 +35,9 @@
           <button class="icon" id="help" title="插件接入" aria-label="插件接入">
             <i data-i="plug"></i>
           </button>
+          <button class="icon" id="settings" title="外观设置" aria-label="外观设置" aria-haspopup="dialog">
+            <i data-i="settings"></i>
+          </button>
         </div>
       </div>
     </header>
@@ -93,6 +96,33 @@
         <span class="shortcuts"><kbd>←</kbd><kbd>→</kbd> 切换智能体</span>
       </footer>
     </main>
+    <dialog id="preferences" aria-labelledby="settingsTitle">
+      <div class="asideHead">
+        <h2 id="settingsTitle">Agent World 设置</h2>
+        <button class="icon close" aria-label="关闭设置"><i data-i="x"></i></button>
+      </div>
+      <fieldset class="appearance">
+        <legend>外观</legend>
+        <div class="choices">
+          <label>
+            <input type="radio" name="appearance" value="auto" />
+            <span class="swatch" aria-hidden="true"></span>
+            <span id="followLabel">跟随系统</span>
+          </label>
+          <label>
+            <input type="radio" name="appearance" value="light" />
+            <span class="swatch" aria-hidden="true"></span>
+            浅色
+          </label>
+          <label>
+            <input type="radio" name="appearance" value="dark" />
+            <span class="swatch" aria-hidden="true"></span>
+            深色
+          </label>
+        </div>
+        <p id="themeStatus" aria-live="polite"></p>
+      </fieldset>
+    </dialog>
     <dialog id="guide">
       <div class="asideHead">
         <h2>接入本机智能体</h2>

@@ -96,6 +96,34 @@
         <span class="shortcuts"><kbd>←</kbd><kbd>→</kbd> 切换智能体</span>
       </footer>
     </main>
+    <dialog id="rename" aria-labelledby="renameTitle">
+      <div class="asideHead">
+        <h2 id="renameTitle">重命名智能体</h2>
+        <button class="icon close" aria-label="关闭改名窗口"><i data-i="x"></i></button>
+      </div>
+      <form id="renameForm" method="dialog">
+        <div class="identity" id="renameAgent"></div>
+        <label for="displayName">显示名称</label>
+        <div class="nameInput">
+          <input
+            id="displayName"
+            maxlength="36"
+            autocomplete="off"
+            aria-describedby="nameHint"
+            dir="auto"
+            required
+            autofocus
+          />
+          <span id="nameLength" aria-hidden="true"></span>
+        </div>
+        <p id="nameHint"></p>
+        <div class="nameActions">
+          <button type="button" id="restoreName">恢复原名</button>
+          <button type="button" id="cancelName">取消</button>
+          <button type="submit" class="primary" id="saveName">保存</button>
+        </div>
+      </form>
+    </dialog>
     <dialog id="preferences" aria-labelledby="settingsTitle">
       <div class="asideHead">
         <h2 id="settingsTitle">Agent World 设置</h2>

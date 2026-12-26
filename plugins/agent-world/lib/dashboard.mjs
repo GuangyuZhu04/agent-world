@@ -6,6 +6,7 @@ const assets = new Map([
   ['/style.css', 'text/css; charset=utf-8'],
   ['/app.js', 'text/javascript'],
   ['/appearance.js', 'text/javascript'],
+  ['/names.js', 'text/javascript'],
   ['/office.js', 'text/javascript'],
   ['/demo.js', 'text/javascript'],
   ['/logo.svg', 'image/svg+xml'],

@@ -1,6 +1,7 @@
 import { W, H, seats, createOffice, portrait } from './office.js'
 import { demoAgents } from './demo.js'
 import { mountAppearance } from './appearance.js'
+import { mountNames } from './names.js'
 
 // Mounted once per document or DSH panel. All selectors and shortcuts stay in that root.
 export function mount(root, { base, signal, back, watchTheme } = {}) {
@@ -27,6 +28,7 @@ export function mount(root, { base, signal, back, watchTheme } = {}) {
     down: 'm6 9 6 6 6-6',
     minus: 'M5 12h14',
     plus: 'M5 12h14M12 5v14',
+    pencil: 'm15 5 4 4M4 15l12-12a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1z',
     x: 'M6 6l12 12M6 18 18 6',
     expand: 'M9 4H4v5M15 4h5v5M4 15v5h5M20 15v5h-5',
     shrink: 'M4 9h5V4M15 4v5h5M4 15h5v5M15 20v-5h5',
@@ -95,6 +97,14 @@ export function mount(root, { base, signal, back, watchTheme } = {}) {
     revision = -1,
     manual = false
   const all = () => (ui.mode === 'demo' ? demo : live)
+  const names = mountNames(root, { signal, avatar }, (key) => {
+    // A search for the previous alias should not hide the newly renamed agent.
+    if (key && key === ui.selected && ui.query && !matches().some((a) => a.key === key)) {
+      ui.query = $('query').value = ''
+    }
+    render()
+    if (key && key === ui.selected) focusSelection()
+  })
   const pages = () => Math.max(Math.ceil(matches().length / 6), 1)
   const matches = () =>
     all().filter(
@@ -102,7 +112,10 @@ export function mount(root, { base, signal, back, watchTheme } = {}) {
         (ui.filter === 'all' || a.status === ui.filter) &&
         (ui.view === 'room' ||
           !ui.query ||
-          [a.name, a.role, a.task, a.source, a.id].join(' ').toLowerCase().includes(ui.query)),
+          [names.display(a), a.name, a.role, a.task, a.source, a.id]
+            .join(' ')
+            .toLowerCase()
+            .includes(ui.query)),
     )
   const selectedAgent = () => all().find((a) => a.key === ui.selected)
   const stamp = (at) => new Date(at).toLocaleTimeString('zh-CN', { hour12: false })
@@ -128,6 +141,15 @@ export function mount(root, { base, signal, back, watchTheme } = {}) {
     portrait(pic, a.look)
     return pic
   }
+  function renameButton(a, cls) {
+    const action = '重命名 ' + names.display(a)
+    const el = button(cls === 'nameTag' ? action : '修改智能体名称', cls, () => names.edit(a))
+    el.title = action + '（F2）'
+    el.setAttribute('aria-haspopup', 'dialog')
+    el.setAttribute('aria-keyshortcuts', 'F2')
+    el.append(icon('pencil'))
+    return el
+  }
   function badge(status) {
     const el = node('span', 'badge')
     el.dataset.state = status
@@ -147,11 +169,12 @@ export function mount(root, { base, signal, back, watchTheme } = {}) {
     if (ui.page !== page) resetCamera()
     ui.page = page
     render()
-    if (focus) {
-      const b = root.querySelector((ui.view === 'room' ? '.seat' : '.row') + '[aria-pressed=true]')
-      b?.focus({ preventScroll: true })
-      if (ui.view === 'list') b?.scrollIntoView({ block: 'nearest' })
-    }
+    if (focus) focusSelection()
+  }
+  function focusSelection() {
+    const b = root.querySelector((ui.view === 'room' ? '.seatTarget' : '.row') + '[aria-pressed=true]')
+    b?.focus({ preventScroll: true })
+    if (ui.view === 'list') b?.scrollIntoView({ block: 'nearest' })
   }
   function shift(step) {
     const items = matches()
@@ -212,14 +235,20 @@ export function mount(root, { base, signal, back, watchTheme } = {}) {
     $('seats').replaceChildren()
     for (const [i, a] of visible.entries()) {
       const [x, y] = seats[i]
-      const el = button(a.name + ' ' + statusName[a.status], 'seat', () => choose(a.key, true))
-      el.title = a.name + ' · ' + a.task
-      el.setAttribute('aria-pressed', a.key === ui.selected)
+      const name = names.display(a)
+      const selected = a.key === ui.selected
+      const el = node('div', 'seat')
       el.style.left = ((x - 8) / W) * 100 + '%'
       el.style.top = ((y - 17) / H) * 100 + '%'
-      const label = node('span')
-      label.append(dot(a.status), node('b', '', a.name))
-      el.append(label)
+      const target = button(name + ' ' + statusName[a.status], 'seatTarget', () => choose(a.key, true))
+      target.title = name + ' · ' + a.task
+      target.setAttribute('aria-pressed', selected)
+      el.append(target)
+      // Keep selection and editing as separate buttons, including in the expanded office.
+      const label = selected ? renameButton(a, 'nameTag') : node('span', 'nameTag')
+      label.prepend(dot(a.status), node('b', '', name))
+      if (selected) el.append(label)
+      else target.append(label)
       $('seats').append(el)
     }
     office.update(visible, ui.selected, ui.page)
@@ -229,10 +258,12 @@ export function mount(root, { base, signal, back, watchTheme } = {}) {
       pos = rows.scrollTop
     rows.replaceChildren()
     for (const a of items) {
-      const el = button(a.name + ' ' + statusName[a.status], 'row', () => choose(a.key, true))
+      const name = names.display(a)
+      const el = button(name + ' ' + statusName[a.status], 'row', () => choose(a.key, true))
+      el.title = name
       el.setAttribute('aria-pressed', a.key === ui.selected)
       const info = node('div', 'rowInfo')
-      info.append(node('strong', '', a.name), node('span', '', a.source), node('p', '', a.task))
+      info.append(node('strong', '', name), node('span', '', a.source), node('p', '', a.task))
       const time = node('time', '', stamp(a.at))
       time.title = dateTime(a.at)
       el.append(avatar(a), info, badge(a.status), time)
@@ -248,7 +279,7 @@ export function mount(root, { base, signal, back, watchTheme } = {}) {
     return el
   }
   function showShot(a, e) {
-    $('caption').textContent = a.name + ' · ' + e.title
+    $('caption').textContent = names.display(a) + ' · ' + e.title
     $('fullImage').src = ui.mode === 'demo' ? e.image : url(e.image)
     $('fullImage').className = ui.mode === 'demo' ? 'pixel' : ''
     $('viewer').showModal()
@@ -278,7 +309,8 @@ export function mount(root, { base, signal, back, watchTheme } = {}) {
   function inspect(a) {
     const area = $('inspector')
     const welcome = embedded && !all().length
-    const key = [a?.key, ui.images, a?.log[0].seq, a?.at, welcome && connected].join('|')
+    const name = a && names.display(a)
+    const key = JSON.stringify([a?.key, name, ui.images, a?.log[0].seq, a?.at, welcome && connected])
     if (detailsKey === key) return
     detailsKey = key
     const same = area.dataset.agent === a?.key
@@ -306,7 +338,7 @@ export function mount(root, { base, signal, back, watchTheme } = {}) {
     const identity = node('div', 'identity'),
       info = node('div'),
       title = node('div', 'agentName')
-    title.append(node('strong', '', a.name), badge(a.status))
+    title.append(node('strong', '', name), renameButton(a, 'editName'), badge(a.status))
     const source = node('div', 'source')
     source.append(a.role, node('i'), a.source)
     info.append(title, source)
@@ -386,7 +418,7 @@ export function mount(root, { base, signal, back, watchTheme } = {}) {
     else renderList(items)
     inspect(items[i])
     renderFilters()
-    const tip = room ? '点击工位查看智能体详情与任务快照' : '选择列表中的智能体查看活动记录'
+    const tip = room ? '点击工位查看详情，点击选中的名牌改名' : '选择智能体后可在详情中改名'
     $('hint').replaceChildren(icon('cursor'), tip)
   }
 
@@ -504,6 +536,12 @@ export function mount(root, { base, signal, back, watchTheme } = {}) {
       if (e.key === 'Escape') {
         closeMenu()
         if (ui.expanded) expand()
+      }
+      if (e.key === 'F2') {
+        const agent = selectedAgent()
+        if (!agent) return
+        e.preventDefault()
+        names.edit(agent)
       }
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault()

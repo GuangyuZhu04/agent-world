@@ -80,6 +80,11 @@ export async function checkPanel(entry, home) {
     await page.keyboard.press('Escape')
     await checkAppearance(page, panel)
 
+    await panel.locator('button.nameTag').click()
+    await panel.locator('#displayName').fill('研发助手')
+    await page.keyboard.press('Enter')
+    assert.equal(await panel.locator('.agentName strong').textContent(), '研发助手')
+
     // Another process can add a snapshot while the panel stays open.
     const agent = db.snapshot().find((a) => a.source === 'dsh')
     db.append(
@@ -87,27 +92,35 @@ export async function checkPanel(entry, home) {
       { mime: 'image/png', bytes: readFileSync(new URL('../docs/office.png', import.meta.url)) },
     )
     await panel.locator('.shot').click()
+    assert.match(await panel.locator('#caption').textContent(), /^研发助手 · /)
     const image = panel.locator('#viewer[open] img')
     await image.evaluate((img) => img.decode())
     assert.match(await image.getAttribute('src'), /\/agent-world\/api\/images\/\d+$/)
     await page.keyboard.press('Escape')
     await panel.locator('#listTab').click()
+    await panel.locator('#query').fill('研发助手')
+    assert.equal(await panel.locator('.rowInfo strong').textContent(), '研发助手')
     await panel.locator('#query').fill(agent.id)
     assert.equal(await panel.locator('.row').count(), 1)
     await panel.locator('#back').click()
     await panel.waitFor({ state: 'detached' })
     await open.click()
-    await seat.waitFor()
+    await panel.locator('.seat').filter({ hasText: '研发助手' }).locator('.seatTarget').click()
     assert.equal(await panel.locator('.world').getAttribute('data-theme'), 'light')
     await page.setViewportSize({ width: 390, height: 844 })
     await panel.locator('#back').waitFor()
+    await panel.locator('.editName').click()
+    await panel.locator('#restoreName').click()
+    await seat.waitFor()
     assert.ok(await panel.locator('.world').evaluate((el) => el.scrollWidth <= el.clientWidth))
     assert.equal(page.url(), original)
     assert.equal(page.context().pages().length, 1)
     assert.ok(requests.some((url) => url.pathname === '/agent-world/api/events'))
     assert.ok(requests.every((url) => !url.pathname.startsWith('/agent-world/') || url.origin === origin))
     assert.deepEqual(errors, [])
-    console.log('DSH themes, plugin settings, live session, snapshot, search, return and mobile verified.')
+    console.log(
+      'DSH themes, plugin settings, renaming, live session, snapshot, search, return and mobile verified.',
+    )
   } finally {
     db.close()
     await browser.close()

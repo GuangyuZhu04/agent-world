@@ -66,11 +66,62 @@ async function checkAppearance() {
   await page.emulateMedia({ colorScheme: 'light' })
   await wait('html[data-theme="light"]')
 }
+async function checkNames() {
+  await click('button.nameTag')
+  assert.equal(await page.inputValue('#displayName'), 'Mira')
+  assert.ok(await page.isDisabled('#saveName'))
+  await page.fill('#displayName', '   ')
+  assert.ok(await page.isDisabled('#saveName'))
+  await click('#cancelName')
+  assert.equal(await content('.agentName strong'), 'Mira')
+
+  await click('.editName')
+  await page.fill('#displayName', ' 小画家 ')
+  await page.keyboard.press('Enter')
+  assert.equal(await content('.agentName strong'), '小画家')
+  assert.equal(await content('button.nameTag b'), '小画家')
+  assert.equal(await page.getAttribute('.seatTarget[aria-pressed=true]', 'aria-label'), '小画家 工作中')
+  await click('.shot')
+  assert.match(await content('#caption'), /^小画家 · /)
+  await page.keyboard.press('Escape')
+  await page.reload()
+  await wait('button.nameTag:has-text("小画家")')
+  const other = await context.newPage()
+  await other.goto(url)
+  await other.locator('button.nameTag:has-text("小画家")').waitFor()
+  await click('#floorNext')
+  assert.ok(!(await content('#seats')).includes('小画家'))
+  await click('#filters [aria-label="工作中"]')
+  await click('.seat:has-text("小画家") .seatTarget')
+  assert.equal(await content('.agentName strong'), '小画家')
+  await click('#filters [aria-label="全部"]')
+  await click('#listTab')
+  for (const query of ['mira', '小画家']) {
+    await page.fill('#query', query)
+    assert.equal(await content('.rowInfo strong'), '小画家')
+  }
+  await click('.row')
+  await page.keyboard.press('F2')
+  await page.fill('#displayName', '<b>新名字</b>')
+  await click('#saveName')
+  assert.equal(await page.inputValue('#query'), '')
+  assert.equal(await content('.row[aria-pressed=true] strong'), '<b>新名字</b>')
+  assert.equal(await page.locator('.agentName strong b').count(), 0)
+  await other.locator('button.nameTag:has-text("新名字")').waitFor()
+  await click('#roomTab')
+  await click('#expand')
+  await click('button.nameTag')
+  await click('#restoreName')
+  assert.equal(await content('button.nameTag b'), 'Mira')
+  await other.locator('button.nameTag:has-text("Mira")').waitFor()
+  await other.close()
+  await page.keyboard.press('Escape')
+}
 const layout = async (width, height) => {
   await page.setViewportSize({ width, height })
   await wait('.seat')
   const { clipped, overlap, overflow } = await page.evaluate(() => {
-    const labels = Array.from(document.querySelectorAll('.seat span')).map((s) => s.getBoundingClientRect())
+    const labels = Array.from(document.querySelectorAll('.nameTag')).map((s) => s.getBoundingClientRect())
     const panel = document.getElementById('stage').getBoundingClientRect()
     const clipped = labels.some(
       (a) => a.left < panel.left || a.right > panel.right || a.top < panel.top || a.bottom > panel.bottom,
@@ -91,6 +142,7 @@ const layout = async (width, height) => {
 try {
   await page.goto(url)
   await checkAppearance()
+  await checkNames()
   for (const [w, h] of [
     [320, 650],
     [390, 844],
@@ -109,7 +161,7 @@ try {
   await wait('#viewer[open]')
   await page.keyboard.press('Escape')
   await click('.seat:has-text("Ruby")')
-  assert.equal(await content('.badge'), '等待中')
+  assert.equal(await content('.agentName .badge'), '等待中')
   await page.keyboard.press('ArrowRight')
   assert.equal(await content('.agentName strong'), 'Mira')
   await click('#floorNext')
@@ -142,14 +194,32 @@ try {
   db.append(codexEvent({ session_id: 'real-1', hook_event_name: 'UserPromptSubmit', prompt: 'hidden' }))
   await wait('.seat')
   assert.equal(await content('#modeText'), '本机实时')
-  db.append(dshEvent({ id: 'new-2' }, { type: 'turn/start', data: { turn: 1 } }))
+  // A live update during editing must not change the draft or rename another source with the same ID.
+  await click('button.nameTag')
+  await page.fill('#displayName', '代码助手')
+  db.append(dshEvent({ id: 'real-1' }, { type: 'turn/start', data: { turn: 1 } }))
   await wait('.seat + .seat')
+  assert.equal(await page.inputValue('#displayName'), '代码助手')
+  await page.keyboard.press('Enter')
+  assert.equal(await page.locator('.seat:has-text("代码助手")').count(), 1)
   db.append(
-    { id: 'real-1', source: 'Codex', title: '截图', detail: '<img src=x onerror=bad()>', status: 'done' },
+    {
+      id: 'real-1',
+      source: 'Codex',
+      name: '原始名称',
+      title: '截图',
+      detail: '<img src=x onerror=bad()>',
+      status: 'done',
+    },
     { mime: 'image/png', bytes: readFileSync(new URL('../docs/office.png', import.meta.url)) },
   )
   await wait('.log .shot img')
-  assert.equal(await content('.badge'), '已完成')
+  assert.equal(await content('.agentName strong'), '代码助手')
+  assert.equal(db.snapshot()[0].name, '原始名称')
+  await click('.editName')
+  await click('#restoreName')
+  assert.equal(await content('.agentName strong'), '原始名称')
+  assert.equal(await content('.agentName .badge'), '已完成')
   assert.equal(await page.locator('.log p img').count(), 0)
   assert.ok(!(await content('body')).includes('hidden'))
   await click('.shot')
@@ -172,12 +242,16 @@ try {
   await appearance('深色').check()
   assert.equal(await scheme(), 'dark')
   await page.keyboard.press('Escape')
+  await click('button.nameTag')
+  await page.fill('#displayName', '离线改名')
+  await click('#saveName')
   await click('#listTab')
   assert.equal(await page.locator('.row').count(), 12)
+  assert.equal(await content('.row[aria-pressed=true] strong'), '离线改名')
   assert.deepEqual(external, [])
   assert.deepEqual(errors, [])
   console.log(
-    'Passed 7 viewports, themes, office, list, keyboard, filters, snapshots, live SSE and offline demo.',
+    'Passed 7 viewports, themes, renaming, office, list, keyboard, filters, snapshots, live SSE and offline demo.',
   )
 } finally {
   if (errors.length) console.error(errors)

@@ -401,14 +401,19 @@ main {
   transform: translate(-50%, -50%);
   width: 14.8%;
   height: 18%;
-  border-radius: 35%;
   z-index: 1;
   touch-action: manipulation;
 }
-.seat:hover:enabled {
+.seatTarget {
+  position: absolute;
+  inset: 0;
+  border-radius: 35%;
+  touch-action: manipulation;
+}
+.seatTarget:hover:enabled {
   background: none;
 }
-.seat span {
+.nameTag {
   position: absolute;
   top: 100%;
   left: 50%;
@@ -436,12 +441,12 @@ main {
   text-overflow: ellipsis;
   font-weight: 600;
 }
-.seat span .dot {
+.nameTag .dot {
   height: clamp(6px, 0.85cqw, 10px);
   width: clamp(6px, 0.85cqw, 10px);
 }
-.seat:hover span,
-.seat[aria-pressed='true'] span {
+.seat:hover .nameTag,
+.seat button.nameTag {
   background: light-dark(#5539b3, #ede7ff);
   border-color: light-dark(#472f9b, #fff5ff);
   color: light-dark(#ffffff, #221e38);
@@ -449,10 +454,19 @@ main {
     0 1px 4px light-dark(#35236c55, #20163877),
     0 0 14px light-dark(#6d54df70, #b090ff99);
 }
-.seat:hover span {
+.seat:hover .nameTag {
   transform: translate(-50%, -11%);
 }
-.seat[aria-pressed='true'] span::before {
+button.nameTag svg {
+  width: 1em;
+  height: 1em;
+}
+button.nameTag::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+button.nameTag::before {
   content: '';
   position: absolute;
   left: calc(50% - 4px);
@@ -462,10 +476,11 @@ main {
   background: inherit;
   transform: rotate(45deg);
 }
-.seat[aria-pressed='true'] .dot {
+button.nameTag .dot {
   box-shadow: 0 0 0 1px light-dark(#ffffffc9, #13102236);
 }
-[data-theme='light'] .seat:is(:hover, [aria-pressed='true']) .dot {
+[data-theme='light'] .seat:hover .dot,
+[data-theme='light'] button.nameTag .dot {
   color-scheme: dark;
 }
 .filters {
@@ -588,6 +603,10 @@ kbd {
 .identity {
   gap: 14px;
 }
+.identity > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .avatar {
   width: 54px;
   height: 54px;
@@ -597,15 +616,25 @@ kbd {
   flex: none;
 }
 .agentName {
-  gap: 11px;
+  gap: 5px;
   flex-wrap: wrap;
 }
 .agentName strong {
+  max-width: calc(100% - 34px);
   font:
     650 21px/1.35 Inter,
     Arial,
     sans-serif;
   letter-spacing: -0.35px;
+}
+.editName {
+  width: 28px;
+  height: 28px;
+  color: var(--sub);
+}
+.editName svg {
+  width: 15px;
+  height: 15px;
 }
 .badge {
   color: var(--tone);
@@ -850,16 +879,23 @@ time {
 }
 .rowInfo strong {
   font-size: 15px;
+  display: inline-block;
+  max-width: calc(100% - 54px);
+  vertical-align: middle;
 }
 .rowInfo span {
   color: var(--sub);
   padding-left: 10px;
   font-size: 12px;
 }
-.rowInfo p {
+.rowInfo strong,
+.rowInfo p,
+#caption {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+.rowInfo p {
   color: light-dark(#54566e, #b4b2c9);
   margin-top: 4px;
   font-size: 13px;
@@ -925,8 +961,72 @@ dialog::backdrop {
   background: light-dark(#25203d47, #070714bb);
   backdrop-filter: blur(6px);
 }
-#preferences {
+#preferences,
+#rename {
   width: min(440px, 94vw);
+}
+#renameForm {
+  padding: 20px 22px 22px;
+}
+#renameAgent {
+  margin-bottom: 20px;
+  font-weight: 600;
+}
+#renameAgent .source {
+  font-weight: 400;
+}
+#renameForm label {
+  font-weight: 600;
+  font-size: 13px;
+}
+.nameInput,
+.nameActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.nameInput {
+  margin: 7px 0;
+  padding: 0 12px;
+  border: 1px solid var(--edge);
+  background: var(--bg);
+  border-radius: 9px;
+}
+.nameInput:focus-within {
+  border-color: var(--lav);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lav) 15%, transparent);
+}
+#displayName {
+  border: 0;
+  outline: none;
+  height: 44px;
+  font-size: 16px;
+  background: none;
+  flex: 1;
+  min-width: 0;
+}
+#nameLength,
+#nameHint {
+  color: var(--muted);
+  font-size: 12px;
+}
+.nameActions {
+  margin-top: 22px;
+  justify-content: flex-end;
+}
+.nameActions button {
+  margin-top: 0;
+  min-height: 38px;
+  padding: 8px 14px;
+}
+#cancelName {
+  border: 1px solid var(--edge);
+}
+#restoreName {
+  color: var(--lav);
+  font-size: 13px;
+  padding-inline: 4px;
+  margin-right: auto;
 }
 .appearance {
   min-width: 0;
@@ -1074,6 +1174,9 @@ pre {
   width: fit-content;
   max-width: 95vw;
 }
+#viewer .close {
+  flex: none;
+}
 #viewer img {
   display: block;
   width: min(87vw, 1100px);
@@ -1126,7 +1229,7 @@ pre {
     left: 16px;
     right: 16px;
   }
-  .seat span {
+  .nameTag {
     padding: 3px 7px;
   }
 }
@@ -1227,14 +1330,14 @@ pre {
   .panel {
     border-radius: 14px;
   }
-  .seat span {
+  .nameTag {
     font-size: clamp(9px, 2.45cqw, 11px);
     gap: 3px;
     padding: 2px 4px;
     border-radius: 5px;
     top: 106%;
   }
-  .seat span .dot {
+  .nameTag .dot {
     width: 5px;
     height: 5px;
   }

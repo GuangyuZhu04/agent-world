@@ -8,7 +8,7 @@
 
 ## 在 DSH 内使用
 
-需要 Node.js **22.13+**（建议 24 LTS）、DeepSeek Harness 和 pnpm。在仓库根目录安装到 Web 配置。
+插件声明兼容 DSH **0.3.x**（从 `0.3.0-rc.4` 起）和 **0.4.x**，包括 `0.4.0` 的候选版与正式版。需要 pnpm 和满足 DSH 要求的 Node.js，建议使用 24 LTS（24.22.3 或更高的 24.x 版本）。在仓库根目录安装到 Web 配置。
 
 ```sh
 dsh plugin --profile web add .
@@ -22,12 +22,22 @@ dsh web
 - 默认显示「本机实时」。首次打开会看到空办公室，发起新任务后自动显示工位。右上角可随时切换到「演示模式」。
 - 外观默认**跟随 DSH**，切换深浅色时办公室和列表会同步更新。点击看板右上角的齿轮，或打开 **DSH 设置 → Agent World → 外观**，可单独固定为「浅色」或「深色」。选择立即生效，只影响 Agent World。浏览器会分别记住每个 DSH 访问地址的偏好。
 - 关闭面板后仍会记录新活动。DSH 和 Codex 可以分别安装，使用同一数据目录时可在面板中同时查看两个来源。
-- `add .` 会链接当前目录，请保留仓库。之前用这种方式安装的用户，更新同一目录的代码后重启 DSH Web 即可。也可运行 `npm pack` 后执行 `dsh plugin --profile web add ./dsh-agent-world-0.3.0.tgz` 安装独立包。
+- `add .` 会链接当前目录，请保留仓库。之前用这种方式安装的用户，更新同一目录的代码后重启 DSH Web 即可。也可运行 `npm pack` 后执行 `dsh plugin --profile web add ./dsh-agent-world-0.4.1.tgz` 安装独立包。
 - 检查安装可运行 `dsh --profile web --dump-config` 并查找 `dsh-agent-world`。卸载用 `dsh plugin --profile web remove dsh-agent-world`。其他 profile 需包含 Web 界面才能展示面板，无 Web 服务时仍可记录事件。
+
+## 给智能体改名
+
+点击工位选中智能体，再点带铅笔的名牌。也可以在「智能体详情」里点名字旁的铅笔，或按 **F2**。输入新名字后按 **Enter** 保存，按 **Esc** 取消。再次打开改名窗口，可以选择「恢复原名」。
+
+![在智能体改名窗口修改显示名称或恢复原名](docs/rename.png)
+
+新名字会显示在工位、列表、详情和快照标题中。列表可以用新名字或原名搜索。换楼层或筛选后，名字仍跟着同一个智能体。改名只影响 Agent World，原会话和活动记录保持不变。
+
+浏览器按访问地址保存名字，刷新页面或重新打开 DSH 面板后仍然有效。演示和本机实时的名字各自独立。禁用本地存储时，改名只在当前页面生效。
 
 ## 独立看板（可选）
 
-单独使用 Codex 或只想体验界面时，可以运行本地看板。运行看板只用 Node.js 内置模块，无需安装 npm 依赖或提供模型密钥。
+单独使用 Codex 或只想体验界面时，可以运行本地看板。独立看板只用 Node.js 22.13+ 的内置模块，无需安装 npm 依赖或提供模型密钥。
 
 ```sh
 git clone https://github.com/GuangyuZhu04/agent-world.git
@@ -92,11 +102,11 @@ npm run test:hosts
 ```
 
 - `npm test` 只需 Node，测试事件映射、隔离、存储上限、媒体、本机接口和 DSH 访问权限。
-- `test:ui` 使用 Playwright 验证七种视口以及外观切换与保存、搜索、楼层切换、实时刷新和离线演示。已有 Chromium 时可通过 `CHROMIUM_PATH` 指定路径。
-- `test:hosts` 需要 Playwright、Chromium、Codex CLI、dsh 与 pnpm。它在临时目录中创建独立配置，用 Codex 的 `hooks/list` 验证插件发现，并向安装后的脚本输入样例事件。随后通过 DSH Web 的会话存储写入合成轮次，在 Chromium 中验证侧边栏、主题跟随、插件设置、实时快照、搜索、返回会话和窄屏显示。可用 `npm run test:hosts -- ./dsh-agent-world-0.3.0.tgz` 验证打包安装。测试不会修改用户的钩子信任设置或请求模型。
+- `test:ui` 使用 Playwright 验证七种视口以及外观切换与保存、改名和恢复、搜索、楼层切换、实时刷新和离线演示。已有 Chromium 时可通过 `CHROMIUM_PATH` 指定路径。
+- `test:hosts` 需要 Playwright、Chromium、Codex CLI、dsh 与 pnpm。它在临时目录中创建独立配置，用 Codex 的 `hooks/list` 验证插件发现，并向安装后的脚本输入样例事件。随后通过 DSH Web 的会话存储写入合成轮次，在 Chromium 中验证侧边栏、主题跟随、插件设置、智能体改名、实时快照、搜索、返回会话和窄屏显示。可用 `npm run test:hosts -- ./dsh-agent-world-0.4.1.tgz` 验证打包安装。测试不会修改用户的钩子信任设置或请求模型。
 - `npm run dev` 在服务端代码变化时重启看板。前端文件刷新页面即可生效。仅演示用的 `npm run preview` 在端口 3000 监听所有网卡，只提供内嵌样例，不读取数据库。
 
-已在 Linux、Node.js 24.22.3、Codex CLI 0.172.0-alpha.2、dsh 0.3.0-rc.4 上验证。dsh 仍在快速迭代，其他版本的插件接口可能有差异。
+已在 Linux、Node.js 24.22.3、Codex CLI 0.172.0-alpha.2、DSH `0.3.0-rc.4` 和 `0.4.0-rc.1` 上验证。DSH `0.4.0` 正式版已通过版本声明检查，实际运行情况待发布后验证。
 
 ## 参考
 
